@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Versión web de pruebas: no es la de YouTube y no la indexan los buscadores. -->
+<meta name="robots" content="noindex">
+<script src="app/demo.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Learn to Draw</title>
+<meta name="theme-color" content="#f7f2e9">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no">
+<script src="app/plataforma-youtube.js"></script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app/estilos.css">
+<link rel="stylesheet" href="app/playable.css">
+</head>
+<body>
+<!-- Pantalla de carga: visible al llamar a firstFrameReady; se quita con gameReady. -->
+<div id="carga" class="carga" role="status" aria-label="Loading"><img src="app/marca/suco-estudio.png" alt="SUCO" width="680" height="300"><div class="carga-barra" aria-hidden="true"><i></i></div></div>
+
+<!-- ============ Inicio ============ -->
+<section id="vista-inicio" class="vista">
+  <header class="cabecera">
+    <img class="logo" src="app/marca/suco-estudio.png" alt="SUCO" width="680" height="300">
+    <div class="cab-texto">
+      <h1 data-i18n="app_nombre">Aprende a Dibujar</h1>
+      <p class="sub" id="resumen"></p>
+      <button type="button" class="rango" id="rango" data-accion="logros" data-i18n-title="logros"></button>
+    </div>
+    <div class="acciones">
+      <button type="button" class="btn-icono" data-accion="cuaderno" data-i18n-title="cuaderno" data-i18n-aria="cuaderno"><svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/></svg></button>
+      <button type="button" class="btn-icono boton-sonido" data-accion="sonido" data-i18n-title="sonido" data-i18n-aria="sonido"></button>
+      <button type="button" class="btn-icono" data-accion="ayuda" data-i18n-title="ayuda" data-i18n-aria="ayuda"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
+      <button type="button" class="btn-icono" data-accion="ajustes" data-i18n-title="ajustes" data-i18n-aria="ajustes"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </div>
+  </header>
+
+  <section class="destacado" id="destacado" aria-live="polite"></section>
+  <section class="seguir" id="seguir" hidden></section>
+  <section class="reto" id="reto-dia" aria-live="polite"></section>
+  <section class="calma" id="calma"></section>
+  <section class="juegos" id="juegos"></section>
+
+  <h2 class="titulo-seccion" data-i18n="niveles">Niveles</h2>
+  <div class="niveles" id="niveles" role="tablist"></div>
+  <p class="nivel-meta" id="nivel-meta" hidden></p>
+  <nav class="categorias" id="categorias" data-i18n-aria="categorias"></nav>
+  <div class="rejilla" id="rejilla"></div>
+
+  <footer class="pie">
+    <span>2026 SUCO</span>
+    <button type="button" data-accion="ayuda" data-i18n="ayuda">Ayuda</button>
+    <button type="button" data-accion="ajustes" data-i18n="ajustes">Ajustes</button>
+    <button type="button" data-accion="privacidad" data-i18n="privacidad">Privacidad</button>
+  </footer>
+</section>
+
+<!-- ============ Lección ============ -->
+<section id="vista-leccion" class="vista-app" hidden>
+  <header class="barra">
+    <button type="button" class="btn-icono" data-accion="salir" data-i18n-title="volver" data-i18n-aria="volver"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="barra-titulo">
+      <strong id="lec-titulo"></strong>
+      <span id="lec-paso" class="barra-sub"></span>
+    </div>
+    <div class="segmentado modos" id="lec-modos" role="radiogroup" data-i18n-aria="modo"></div>
+  </header>
+  <div class="puntos-paso" id="lec-puntos" aria-hidden="true"></div>
+
+  <main class="escenario" id="escenario">
+    <div class="marco-modelo" id="marco-modelo" hidden>
+      <canvas id="c-modelo" aria-hidden="true"></canvas>
+      <button type="button" class="btn-mini" data-accion="repetir" data-i18n-title="ver_otra_vez" data-i18n-aria="ver_otra_vez"><svg class="ico" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 102.1-9.4L1 10"/></svg></button>
+    </div>
+    <div class="marco-lienzo" id="marco-lienzo">
+      <canvas id="c-guia" aria-hidden="true"></canvas>
+      <canvas id="c-usuario" data-i18n-aria="lienzo"></canvas>
+      <div class="nota" id="nota" hidden></div>
+      <div class="bocadillo" id="bocadillo" hidden></div>
+    </div>
+  </main>
+
+  <footer class="panel">
+    <div class="fila-instr">
+      <button type="button" class="mascota" id="mascota" data-accion="mascota" data-i18n-title="mascota" data-i18n-aria="mascota"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0012 3z"/></svg></button>
+      <p class="instruccion" id="instruccion" aria-live="polite"></p>
+    </div>
+    <div class="fila-panel">
+      <div class="herramientas" id="herramientas">
+        <button type="button" class="herr herr-lapiz" data-herr="lapiz" aria-pressed="true" data-i18n-title="lapiz_opciones"><svg class="ico" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 014 4L7.5 20.5 2 22l1.5-5.5z"/></svg><span class="muestra-lapiz"></span></button>
+        <button type="button" class="herr" data-herr="goma" aria-pressed="false" data-i18n-title="goma"><svg class="ico" viewBox="0 0 24 24"><path d="M20 20H8l-5-5a2 2 0 010-2.8L12.2 3a2 2 0 012.8 0l5 5a2 2 0 010 2.8L11 20"/><path d="M6 11l7 7"/></svg></button>
+        <button type="button" class="herr" data-accion="deshacer" data-i18n-title="deshacer"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-15-6.7L3 13"/></svg></button>
+        <button type="button" class="herr" data-accion="repetir" data-i18n-title="ver_otra_vez"><svg class="ico" viewBox="0 0 24 24"><path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 102.1-9.4L1 10"/></svg></button>
+        <button type="button" class="herr solo-papel" data-accion="imprimir" data-i18n-title="imprimir"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/></svg></button>
+      </div>
+      <div class="navegacion">
+        <button type="button" class="btn secundario" data-accion="anterior" id="btn-anterior"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="anterior">Anterior</span></button>
+        <button type="button" class="btn primario" data-accion="siguiente" id="btn-siguiente"><span id="txt-siguiente" data-i18n="siguiente">Siguiente</span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg><i class="anillo" id="anillo"></i></button>
+      </div>
+    </div>
+  </footer>
+</section>
+
+<!-- ============ Colorear ============ -->
+<section id="vista-colorear" class="vista-app" hidden>
+  <header class="barra">
+    <button type="button" class="btn-icono" data-accion="salir-color" data-i18n-title="volver" data-i18n-aria="volver"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="barra-titulo"><strong data-i18n="colorear_titulo">Colorea tu dibujo</strong><span class="barra-sub" id="color-sub"></span></div>
+    <button type="button" class="btn primario" data-accion="guardar-color"><svg class="ico" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="terminar">Terminar</span></button>
+  </header>
+  <main class="escenario"><div class="marco-lienzo" id="marco-color"><canvas id="c-color"></canvas></div></main>
+  <footer class="panel panel-color">
+    <div class="herramientas">
+      <button type="button" class="herr" data-color-herr="cubo" aria-pressed="true" data-i18n-title="cubo"><svg class="ico" viewBox="0 0 24 24"><path d="M19 11l-8-8-8.6 8.6a2 2 0 000 2.8l5.2 5.2a2 2 0 002.8 0z"/><path d="M5 2l5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 11-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4z"/></svg></button>
+      <button type="button" class="herr" data-color-herr="pincel" aria-pressed="false" data-i18n-title="pincel"><svg class="ico" viewBox="0 0 24 24"><path d="M18.4 2.6a2 2 0 013 3L11 16l-4-4z"/><path d="M7 12c-2 0-4 1.5-4 4 0 1.5-1 3-1 3s3 0 5-1.5S9 16 9 16"/></svg></button>
+      <button type="button" class="herr" data-color-herr="goma" aria-pressed="false" data-i18n-title="goma"><svg class="ico" viewBox="0 0 24 24"><path d="M20 20H8l-5-5a2 2 0 010-2.8L12.2 3a2 2 0 012.8 0l5 5a2 2 0 010 2.8L11 20"/></svg></button>
+      <button type="button" class="herr" data-accion="deshacer-color" data-i18n-title="deshacer"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-15-6.7L3 13"/></svg></button>
+    </div>
+    <div class="paleta" id="paleta"></div>
+  </footer>
+</section>
+
+<!-- ============ Cuaderno ============ -->
+<section id="vista-cuaderno" class="vista" hidden>
+  <header class="cabecera compacta">
+    <button type="button" class="btn-icono" data-accion="inicio" data-i18n-title="volver" data-i18n-aria="volver"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="cab-texto"><h1 data-i18n="cuaderno">Mi cuaderno</h1><p class="sub" id="cuaderno-sub"></p></div>
+  </header>
+  <div class="rejilla cuaderno" id="rejilla-cuaderno"></div>
+</section>
+
+<!-- ============ Juegos y reto creativo ============ -->
+<section id="vista-juego" class="vista-app" hidden>
+  <header class="barra">
+    <button type="button" class="btn-icono" data-accion="salir-juego" data-i18n-title="volver" data-i18n-aria="volver"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="barra-titulo"><strong id="jg-titulo"></strong><span id="jg-sub" class="barra-sub"></span></div>
+    <div id="jg-extra"></div>
+  </header>
+  <main class="escenario" id="escenario-juego">
+    <div class="marco-lienzo" id="marco-juego">
+      <canvas id="c-jbase" aria-hidden="true"></canvas>
+      <canvas id="c-juego" data-i18n-aria="lienzo"></canvas>
+      <div class="nota" id="jg-nota" hidden></div>
+      <div class="cuenta" id="jg-cuenta" hidden></div>
+    </div>
+  </main>
+  <footer class="panel">
+    <p class="instruccion" id="jg-instr" aria-live="polite"></p>
+    <div class="fila-panel">
+      <div class="herramientas" id="jg-herr"></div>
+      <div class="navegacion" id="jg-botones"></div>
+    </div>
+  </footer>
+</section>
+
+<!-- ============ Diálogos ============ -->
+<dialog id="dlg" class="dialogo"><div class="dlg-cuerpo" id="dlg-cuerpo"></div></dialog>
+<div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
+<div class="pop-lapiz" id="pop-lapiz" role="dialog" data-i18n-aria="lapiz_opciones" hidden></div>
+<div class="toast-logro" id="toast-logro" role="status" aria-live="polite" hidden></div>
+<div id="hoja-impresion" aria-hidden="true"></div>
+
+<script src="app/sonido.js"></script>
+<script src="app/trazos.js"></script>
+<script src="app/ilustradas.js"></script>
+  <script src="app/lecciones.js"></script>
+<script src="app/didactica.js"></script>
+<script src="app/i18n.js"></script>
+<script src="app/adulto.js"></script>
+<script src="app/juegos.js"></script>
+<script src="app/dibujar.js"></script>
+</body>
+</html>
