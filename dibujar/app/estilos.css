@@ -353,6 +353,7 @@ body.en-app .aviso { bottom: calc(150px + var(--sa-bottom)); }
 /* ---------- Intro: concepto y nivel de ayuda ---------- */
 .concepto { background: color-mix(in srgb, var(--oro) 13%, var(--papel-2)); border-radius: 7px; padding: 10px 12px; margin: 12px 0 0; font-size: .9rem; font-weight: 600; color: var(--tinta); }
 .opciones-ayuda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opciones-ayuda.dos { grid-template-columns: repeat(2, 1fr); }
 .opcion-ayuda { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 10px 6px; border: 2px solid var(--borde); border-radius: 8px; cursor: pointer; }
 .opcion-ayuda input { position: absolute; opacity: 0; pointer-events: none; }
 .opcion-ayuda:has(input:checked) { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 7%, var(--papel-2)); }

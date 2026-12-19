@@ -124,6 +124,10 @@ window.I18N_DIBUJAR = {
 // ---------- Textos de lápiz, ayudas, consejos, logros y juegos ----------
 Object.assign(window.I18N_DIBUJAR.es, {
   lapiz_opciones: 'Color y grosor del lápiz', color_lapiz: 'Color', grosor_lapiz: 'Grosor',
+  detalle_titulo: 'Detalle del dibujo', detalle_esencial: 'Esencial', detalle_completo: 'Completo',
+  detalle_esencial_desc: 'Trazas {n} líneas; el detalle fino ya viene dibujado', detalle_completo_desc: 'Trazas las {n} líneas. Mejor en pantalla grande',
+  detalle_aviso: 'Versión esencial: tú haces las líneas principales y el detalle fino ya está dibujado.',
+  detalle_reto: 'Siguiente reto: todo el detalle.', detalle_reto_txt: 'El detalle fino venía dibujado. Ahora hazlo tú y gana 5 XP más.', detalle_reto_btn: 'Dibujarlo completo',
   ayuda_calcar: 'Ayuda al calcar', ayuda_mucha: 'Mucha ayuda', ayuda_poca: 'Poca ayuda', ayuda_sin: 'Sin ayuda',
   ayuda_mucha_desc: 'Ves la línea entera', ayuda_poca_desc: 'Solo unos puntos', ayuda_sin_desc: 'La ves y se esconde',
   medalla_1: 'Medalla de bronce', medalla_2: 'Medalla de plata', medalla_3: 'Medalla de oro',
@@ -185,6 +189,10 @@ Object.assign(window.I18N_DIBUJAR.es, {
 });
 Object.assign(window.I18N_DIBUJAR.en, {
   lapiz_opciones: 'Pencil colour and size', color_lapiz: 'Colour', grosor_lapiz: 'Size',
+  detalle_titulo: 'Amount of detail', detalle_esencial: 'Essential', detalle_completo: 'Full',
+  detalle_esencial_desc: 'You trace {n} lines; the fine detail is already drawn', detalle_completo_desc: 'You trace all {n} lines. Best on a big screen',
+  detalle_aviso: 'Essential version: you draw the main lines and the fine detail is already there.',
+  detalle_reto: 'Next challenge: full detail.', detalle_reto_txt: 'The fine detail was already drawn. Now do it yourself and earn 5 more XP.', detalle_reto_btn: 'Draw it in full',
   ayuda_calcar: 'Tracing help', ayuda_mucha: 'Lots of help', ayuda_poca: 'A little help', ayuda_sin: 'No help',
   ayuda_mucha_desc: 'You see the whole line', ayuda_poca_desc: 'Just a few dots', ayuda_sin_desc: 'You see it, then it hides',
   medalla_1: 'Bronze medal', medalla_2: 'Silver medal', medalla_3: 'Gold medal',

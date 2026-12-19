@@ -222,7 +222,9 @@ window.PlataformaDibujar.iniciar(() => {
     l.pasos.forEach((p, k) => {
       if (k > hasta || p.borrar || !p.d.length) return;
       const esActual = k === actual;
-      let d = p.d;
+      let d = p.det && estilo === 'final' ? p.d.concat(p.det) : p.d;
+      // Versión esencial: el detalle fino se enseña ya dibujado (con menos ayuda, solo al pasar al siguiente paso).
+      if (p.det && estilo !== 'final' && (!esActual || ayuda === 'mucha')) pintarDetalle(ctx, p, Math.max(3, minW(1.1)), 0.5 * (esActual ? progreso : 1));
       if (esActual && progreso < 1) { const r = recortarLongitud(d, progreso); d = r.trazos; punta = r.punta; }
       if (p.tipo === 'guia') {
         if (borrado && k < borradoEn && fundidoGuias <= 0) return;
@@ -242,6 +244,9 @@ window.PlataformaDibujar.iniciar(() => {
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(punta[0], punta[1], Math.max(3.5, minW(2.4)), 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
   }
+  const pintarDetalle = (ctx, p, ancho, alfa) => pintarTrazos(ctx, p.det, COL.tinta, p.tipo === 'sombra' ? ancho * 0.6 : ancho, null, alfa);
+  // Detalle fino de todos los pasos hasta «hasta» (para el dibujo terminado, la repetición y el mapa de mejora).
+  const pintarDetalles = (ctx, l, hasta = Infinity, ancho = 5, alfa = 0.75) => l.pasos.forEach((p, k) => { if (p.det && k <= hasta) pintarDetalle(ctx, p, ancho, alfa); });
   function pintarLamina(ctx, l, { hasta, actual, estilo, s, borrado, fundidoGuias }) {
     const im = l._img; if (!im) return;
     const W = l.ancho, H = l.alto;
@@ -291,6 +296,12 @@ window.PlataformaDibujar.iniciar(() => {
     herramienta: 'lapiz', anim: null, fundido: 1, ayuda: 'mucha', alfaGuia: 1, pista: null,
   };
   const tolerancia = (l) => ({ 1: 34, 2: 30, 3: 27, 4: 25, 5: 23, 6: 22, 7: 21, 8: 20 }[l.nivel] || 24) * (l.tipo === 'lamina' ? 0.9 : 1);
+  // Lecciones con muchos trazos: versión «esencial» (ligera.js) o «completo». Sin elegir, esencial en pantallas
+  // pequeñas (teléfono) y completo en tableta y ordenador; la elección se recuerda por separado para cada tamaño.
+  const LIG = window.Ligera;
+  const prefDetalle = () => (Math.min(innerWidth, innerHeight) < 600 ? 'detalleMovil' : 'detalleGrande');
+  const detallePreferido = () => AJ[prefDetalle()] || (prefDetalle() === 'detalleMovil' ? 'esencial' : 'completo');
+  const tieneLigera = (l) => l.tipo !== 'lamina' && LIG.esDensa(l);
   const AYUDAS = ['mucha', 'poca', 'sin'];
   const MEDALLA = { mucha: 1, poca: 2, sin: 3 };
   const medallaHTML = (n) => (n ? `<span class="medalla m${n}" title="${T('medalla_' + n)}">${['', '◔', '◑', '●'][n]}</span>` : '');
@@ -614,28 +625,33 @@ window.PlataformaDibujar.iniciar(() => {
         </div>
       </div>
       ${l.concepto ? `<p class="concepto"><b>${T('aprenderas')}</b> ${esc(TL(l.concepto))}</p>` : ''}
-      <form class="modos-intro" data-form="intro" data-id="${id}">
+      <div class="modos-intro" data-id="${id}">
         <h3>${T('como_practicar')}</h3>
         ${['calcar', 'libre', 'papel'].map(opcion).join('')}
         <p class="nota-papel" ${modo === 'papel' ? '' : 'hidden'}>${T('materiales')}</p>
         ${l.tipo !== 'lamina' ? `<div class="ayuda-calcar" ${modo === 'calcar' ? '' : 'hidden'}><h3>${T('ayuda_calcar')}</h3><div class="opciones-ayuda">${AYUDAS.map((a) => `
           <label class="opcion-ayuda"><input type="radio" name="ayuda" value="${a}" ${a === ayuda ? 'checked' : ''}><span class="oa-medalla">${['◔', '◑', '●'][MEDALLA[a] - 1]}</span>
           <strong>${T('ayuda_' + a)}</strong><small>${T('ayuda_' + a + '_desc')}</small></label>`).join('')}</div></div>` : ''}
+        ${tieneLigera(l) ? `<div class="detalle-dibujo" ${modo === 'papel' ? 'hidden' : ''}><h3>${T('detalle_titulo')}</h3><div class="opciones-ayuda dos">${['esencial', 'completo'].map((d) => `
+          <label class="opcion-ayuda"><input type="radio" name="detalle" value="${d}" ${d === detallePreferido() ? 'checked' : ''}>
+          <strong>${T('detalle_' + d)}</strong><small>${T('detalle_' + d + '_desc', { n: LIG.trazosDe(d === 'esencial' ? LIG.aligerar(l) : l) })}</small></label>`).join('')}</div></div>` : ''}
         <div class="botones">
-          <button type="submit" class="btn primario grande" name="accion" value="empezar">${T('empezar')}</button>
-          <button type="submit" class="btn texto" name="accion" value="nuevo" ${Object.keys(BORR).some((k) => k.startsWith(id + '|')) ? '' : 'hidden'}>${T('empezar_de_nuevo')}</button>
+          <button type="button" class="btn primario grande" data-accion="intro-empezar">${T('empezar')}</button>
+          <button type="button" class="btn texto" data-accion="intro-nuevo" ${Object.keys(BORR).some((k) => k.startsWith(id + '|')) ? '' : 'hidden'}>${T('empezar_de_nuevo')}</button>
         </div>
-      </form>`, 'dlg-intro');
+      </div>`, 'dlg-intro');
   }
 
   // ---------- Lección ----------
-  async function empezarLeccion(id, modo, nuevo = false, ayuda = null) {
+  async function empezarLeccion(id, modo, nuevo = false, ayuda = null, detalle = null) {
     let l = porId(id); if (!l) return;
     if (l.tipo === 'lamina') {
       aviso(T('cargando'), 1200);
       try { await prepararLamina(l); l._img = await cargarImagen(l.img); } catch { aviso(T('error_lamina')); return; }
     }
     cerrarDialogo();
+    // En papel se enseña siempre el dibujo completo. Un dibujo a medias sigue con el detalle con que se empezó.
+    if (modo !== 'papel' && tieneLigera(l) && (detalle || (!nuevo && BORR[id + '|' + modo]?.detalle) || detallePreferido()) === 'esencial') l = LIG.aligerar(l);
     E.leccion = l; E.modo = modo; E.herramienta = 'lapiz';
     if (ayuda && l.tipo !== 'lamina') AJ.ayuda = ayuda;
     E.ayuda = l.tipo === 'lamina' ? 'mucha' : ayuda || AJ.ayuda || 'mucha';
@@ -667,10 +683,10 @@ window.PlataformaDibujar.iniciar(() => {
     if (!E.leccion || E.modo === 'papel') return;
     clearTimeout(tBorr);
     // Se captura el estado ahora: al salir de la lección E.leccion deja de existir.
-    const clave = E.leccion.id + '|' + E.modo, paso = E.paso, trazos = E.trazos, notas = E.notas;
+    const clave = E.leccion.id + '|' + E.modo, paso = E.paso, trazos = E.trazos, notas = E.notas, detalle = E.leccion.ligera ? 'esencial' : 'completo';
     const escribir = () => {
       if (!trazos.length) delete BORR[clave];
-      else BORR[clave] = { paso, trazos: comprimir(trazos), notas, fecha: Date.now() };
+      else BORR[clave] = { paso, trazos: comprimir(trazos), notas, detalle, fecha: Date.now() };
       // Solo los 8 más recientes.
       const ks = Object.keys(BORR).sort((a, b) => BORR[b].fecha - BORR[a].fecha);
       ks.slice(8).forEach((k) => delete BORR[k]);
@@ -754,7 +770,8 @@ window.PlataformaDibujar.iniciar(() => {
     if (!inicial) sonar('tap');
     guardarBorrador();
     // Lápiz Suco habla al empezar, al cambiar de tipo de paso o para enseñar el selector de color.
-    if (E.paso === 1 && !DB.vistoColor && E.modo !== 'papel') consejo(T('consejo_color'));
+    if (l.ligera && !DB.vistoLigera && E.paso === 0) { DB.vistoLigera = 1; guardarDB(); consejo(T('detalle_aviso')); }
+    else if (E.paso === 1 && !DB.vistoColor && E.modo !== 'papel') consejo(T('consejo_color'));
     else if (E.paso === 0 || inicial || tipoAntes !== E.tipoPaso) consejo(consejoDelPaso());
     else ocultarConsejo();
     ultimoConsejo = consejoDelPaso();
@@ -894,6 +911,8 @@ window.PlataformaDibujar.iniciar(() => {
     }
     return remuestrear(p.d, 6);
   }
+  // Líneas sobre las que está bien dibujar: las del paso y, en la versión esencial, también su detalle fino.
+  const conDetalle = (obj, p) => (p.det ? obj.concat(remuestrear(p.det, 6)) : obj);
   function evaluarPaso() {
     const l = E.leccion, p = pasoActual();
     if (E.modo !== 'calcar' || p.borrar) return;
@@ -903,7 +922,7 @@ window.PlataformaDibujar.iniciar(() => {
     const tol = tolerancia(l) * (p.tipo === 'sombra' ? 1.7 : 1) * (p.celda ? 1.2 : 1) * { mucha: 1, poca: 1.12, sin: 1.25 }[E.ayuda];
     const rm = rejillaDe(mios, tol);
     const cub = objetivo.filter(([x, y]) => hayCerca(rm, x, y, tol)).length / objetivo.length;
-    const ro = rejillaDe(objetivo, tol);
+    const ro = rejillaDe(conDetalle(objetivo, p), tol);
     const prec = mios.length ? mios.filter(([x, y]) => hayCerca(ro, x, y, tol * 1.6)).length / mios.length : 0;
     const umbral = p.celda ? 0.5 : p.tipo === 'sombra' ? 0.55 : 0.82;
     ponerAnillo(cub / umbral);
@@ -1029,7 +1048,7 @@ window.PlataformaDibujar.iniciar(() => {
   // ---------- Terminar la lección ----------
   function parecido() {
     const l = E.leccion;
-    return parecidoEntre(remuestrear(l.pasos.filter((p) => p.tipo === 'tinta').flatMap((p) => p.d), 8),
+    return parecidoEntre(remuestrear(l.pasos.filter((p) => p.tipo === 'tinta').flatMap((p) => p.d.concat(p.det || [])), 8),
       remuestrear(E.trazos.filter((t) => l.pasos[t.p]?.tipo !== 'guia').map((t) => t.pts), 6));
   }
   // Compara dos dibujos (listas de puntos) encajando los dos en la misma caja: 0–100.
@@ -1054,6 +1073,7 @@ window.PlataformaDibujar.iniciar(() => {
     ctx.setTransform(k, 0, 0, k, 0, 0);
     if (conModelo) pintarModelo(ctx, l, { hasta: l.pasos.length - 1, estilo: 'final', s: k, fundidoGuias: 0 });
     else {
+      if (E.modo === 'calcar') pintarDetalles(ctx, l);
       const tipo = (t) => l.pasos[t.p]?.tipo;
       pintarMios(ctx, E.trazos.filter((t) => tipo(t) === 'sombra'), 0.42, 0.85);
       pintarMios(ctx, E.trazos.filter((t) => tipo(t) !== 'guia' && tipo(t) !== 'sombra'), 1);
@@ -1072,7 +1092,7 @@ window.PlataformaDibujar.iniciar(() => {
       const trazosP = E.trazos.filter((t) => t.p === i).map((t) => t.pts);
       const mios = remuestrear(trazosP, 5);
       const t = p.tipo === 'sombra' ? tol * 1.7 : tol;
-      const rm = rejillaDe(mios, t), ro = rejillaDe(obj, t);
+      const valido = conDetalle(obj, p), rm = rejillaDe(mios, t), ro = rejillaDe(valido, t);
       const falta = obj.filter(([x, y]) => !hayCerca(rm, x, y, t));
       const cub = 1 - falta.length / obj.length;
       const prec = mios.length ? mios.filter(([x, y]) => hayCerca(ro, x, y, t * 1.6)).length / mios.length : 0;
@@ -1081,7 +1101,7 @@ window.PlataformaDibujar.iniciar(() => {
       let dx = 0, dy = 0, n = 0, sd = 0, nd = 0;
       for (const q of mios.filter((_, k) => k % 2 === 0)) {
         let m = Infinity, mx = 0, my = 0;
-        for (const o of obj) { const a = o[0] - q[0], b = o[1] - q[1], d = a * a + b * b; if (d < m) { m = d; mx = a; my = b; } }
+        for (const o of valido) { const a = o[0] - q[0], b = o[1] - q[1], d = a * a + b * b; if (d < m) { m = d; mx = a; my = b; } }
         if (m < (2 * t) ** 2) { dx -= mx; dy -= my; n++; }
         sd += Math.min(Math.sqrt(m), t); nd++;
       }
@@ -1113,6 +1133,7 @@ window.PlataformaDibujar.iniciar(() => {
     cancelAnimationFrame(rafRep);
     const W = l.ancho || 1000, k = cv.width / W, ctx = cv.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.setTransform(k, 0, 0, k, 0, 0);
+    pintarDetalles(ctx, l, Infinity, 4, 0.35);
     for (const p of l.pasos) if (!p.borrar && p.tipo !== 'guia' && p.d) pintarTrazos(ctx, p.d, '#9cc3ff', 7, null, 0.7);
     pintarMios(ctx, E.trazos.filter((t) => (l.pasos[t.p]?.tipo || 'tinta') !== 'guia'), 1, 0.9);
     ctx.fillStyle = '#e63946';
@@ -1148,12 +1169,14 @@ window.PlataformaDibujar.iniciar(() => {
     E.analisis = an;
     const prev = DB.progreso[l.id] || { estrellas: 0, modos: {} };
     const medalla = E.modo === 'calcar' && l.tipo !== 'lamina' ? MEDALLA[E.ayuda] : 0;
-    const mejora = n > (prev.estrellas || 0) || medalla > (prev.medalla || 0) || !prev.modos?.[E.modo];
-    DB.progreso[l.id] = { estrellas: Math.max(prev.estrellas || 0, n), modos: { ...prev.modos, [E.modo]: true }, medalla: Math.max(prev.medalla || 0, medalla), fecha: Date.now(),
+    // Reto del detalle: las lecciones densas hechas con todos sus trazos valen 5 XP más.
+    const todoDetalle = E.modo !== 'papel' && !l.ligera && tieneLigera(l);
+    const mejora = n > (prev.estrellas || 0) || medalla > (prev.medalla || 0) || !prev.modos?.[E.modo] || (todoDetalle && !prev.detalle);
+    DB.progreso[l.id] = { estrellas: Math.max(prev.estrellas || 0, n), modos: { ...prev.modos, [E.modo]: true }, medalla: Math.max(prev.medalla || 0, medalla), detalle: prev.detalle || todoDetalle || undefined, fecha: Date.now(),
       precision: Math.max(prev.precision || 0, an ? an.precision : 0) || undefined, ultimaPrecision: an ? an.precision : prev.ultimaPrecision };
     guardarDB();
     // XP: base por estrellas + extra por modo o por menos ayuda; repetir sin mejorar da la mitad.
-    const extraModo = E.modo === 'calcar' ? (medalla - 1) * 5 : 5;
+    const extraModo = (E.modo === 'calcar' ? (medalla - 1) * 5 : 5) + (todoDetalle ? 5 : 0);
     const bonoReto = cumplirReto('leccion', l.id, E.modo, E.ayuda);
     const trasPractica = E.practicaFin; E.practicaFin = false;
     const xp = trasPractica ? { n: 0 } : ganarXP((10 + 5 * n + Math.max(0, extraModo)) * (mejora ? 1 : 0.5) + bonoReto);
@@ -1176,7 +1199,7 @@ window.PlataformaDibujar.iniciar(() => {
     const tieneDibujo = E.modo !== 'papel' && E.trazos.length;
     if (tieneDibujo) {
       url = imagenDelDibujo(900).toDataURL('image/jpeg', 0.88);
-      if (!trasPractica) await guardarObra({ leccion: l.id, tipo: 'dibujo', modo: E.modo, estrellas: n, img: url, trazos: comprimir(E.trazos) });
+      if (!trasPractica) await guardarObra({ leccion: l.id, tipo: 'dibujo', modo: E.modo, estrellas: n, img: url, trazos: comprimir(E.trazos), ...(E.modo === 'calcar' && l.ligera ? { ligera: true } : {}) });
     }
     sonar('fin'); vibrar([20, 40, 20, 40, 60]);
     confeti();
@@ -1198,6 +1221,7 @@ window.PlataformaDibujar.iniciar(() => {
         ${an && an.consejo ? `<button type="button" class="btn-mini izq" data-accion="mapa-mejora" title="${T('coach_mapa')}" aria-label="${T('coach_mapa')}"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg></button>` : ''}</div>`
         : `<img class="fin-img" alt="" data-mini="${l.id}">`}
       ${tieneDibujo ? `<p class="nota-panel">${T('guardado_cuaderno')}</p>` : ''}
+      ${l.ligera && !prev.detalle ? `<div class="reto-creativo reto-detalle"><p><b>${T('detalle_reto')}</b> ${T('detalle_reto_txt')}</p><button type="button" class="btn secundario" data-accion="con-detalle">${T('detalle_reto_btn')}</button></div>` : ''}
       ${l.reto ? `<div class="reto-creativo"><p><b>${T('reto_creativo')}:</b> ${esc(TL(l.reto))}</p><button type="button" class="btn secundario" data-accion="reto-creativo">${T('reto_creativo_btn')}</button></div>` : ''}
       ${CAP.anuncios && xp.n && !anunciosAgotados ? `<div class="doble-xp"><button type="button" class="btn secundario" data-accion="doble-xp">${T('doble_xp', { n: xp.n })}</button><small>${T('doble_xp_nota')}</small></div>` : ''}
       <div class="botones columna">
@@ -1272,6 +1296,7 @@ window.PlataformaDibujar.iniciar(() => {
       for (const t of trazos) { if (resto <= 0) break; parcial.push(resto >= t.pts.length ? t : { ...t, pts: t.pts.slice(0, resto) }); resto -= t.pts.length; }
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.setTransform(k, 0, 0, k, 0, 0);
       if (f < 1) pintarMios(ctx, parcial.filter((t) => tipo(t) === 'guia'), 0.55, 0.45);
+      if (E.modo === 'calcar' && parcial.length) pintarDetalles(ctx, l, f < 1 ? parcial[parcial.length - 1].p : Infinity);
       pintarMios(ctx, parcial.filter((t) => tipo(t) === 'sombra'), 0.42, 0.85);
       pintarMios(ctx, parcial.filter((t) => tipo(t) !== 'guia' && tipo(t) !== 'sombra'), 1);
       if (f < 1 && cv.isConnected) rafRep = requestAnimationFrame(cuadro);
@@ -1280,7 +1305,7 @@ window.PlataformaDibujar.iniciar(() => {
   }
   function siguienteDe(l) {
     const mismos = LECS.filter((x) => x.nivel === l.nivel);
-    const i = mismos.indexOf(l);
+    const i = mismos.findIndex((x) => x.id === l.id);
     return mismos.slice(i + 1).find((x) => !progresoDe(x.id)) || LECS.filter((x) => x.nivel > l.nivel).find((x) => !progresoDe(x.id)) || null;
   }
   function confeti() {
@@ -1301,10 +1326,10 @@ window.PlataformaDibujar.iniciar(() => {
     const mios = E.trazos.filter((t) => l.pasos[t.p]?.tipo !== 'guia').map((t) => t.pts);
     if (!mios.length) return;
     const k = cv.width / (l.ancho || 1000);
-    const cm = TR.caja(l.pasos.filter((p) => p.tipo === 'tinta').flatMap((p) => p.d)), cu = TR.caja(mios);
+    const cm = TR.caja(l.pasos.filter((p) => p.tipo === 'tinta').flatMap((p) => p.d.concat(p.det || []))), cu = TR.caja(mios);
     const s = Math.max(cu.w, cu.h) / Math.max(cm.w, cm.h);
     ctx.setTransform(k * s, 0, 0, k * s, k * (cu.x0 + cu.w / 2 - (cm.x0 + cm.w / 2) * s), k * (cu.y0 + cu.h / 2 - (cm.y0 + cm.h / 2) * s));
-    l.pasos.filter((p) => p.tipo === 'tinta').forEach((p) => pintarTrazos(ctx, p.d, COL.acento, 6 / s, null, 0.45));
+    l.pasos.filter((p) => p.tipo === 'tinta').forEach((p) => pintarTrazos(ctx, p.d.concat(p.det || []), COL.acento, 6 / s, null, 0.45));
     abrirDialogo(`<div class="fin"><h2>${T('comparar')}</h2><p>${T('comparar_txt')}</p><img class="fin-img" alt="" src="${cv.toDataURL('image/jpeg', 0.9)}">
       <div class="botones"><button type="button" class="btn primario" data-accion="colorear-fin">${T('colorear_dibujo')}</button><button type="button" class="btn texto" data-accion="inicio">${T('ir_inicio')}</button></div></div>`, 'dlg-fin');
   }
@@ -1347,7 +1372,7 @@ window.PlataformaDibujar.iniciar(() => {
     if (linea) ctx.fillText(linea, x, y);
   }
   async function imprimirPasos() {
-    const l = E.leccion;
+    const l = porId(E.leccion.id);   // en papel, siempre con todo el detalle
     aviso(T('preparando_hoja'), 1500);
     const cv = await hojaDePasos(l);
     abrirDialogo(`<div class="fin"><h2>${T('hoja_pasos')}</h2><p>${T('hoja_pasos_txt')}</p><img class="fin-img hoja" alt="" src="${cv.toDataURL('image/png')}">
@@ -1372,6 +1397,7 @@ window.PlataformaDibujar.iniciar(() => {
     const lc = lin.getContext('2d');
     lc.setTransform(k, 0, 0, k, 0, 0);
     const trazos = origen.tipo === 'mio' ? origen.trazos.filter((t) => l.pasos[t.p]?.tipo !== 'guia') : null;
+    if (trazos && origen.detalle) pintarDetalles(lc, l);
     if (trazos) for (const t of trazos) pintarTrazos(lc, [t.pts], t.c || COL.tinta, t.g * (l.pasos[t.p]?.tipo === 'sombra' ? 0.42 : 1));
     else pintarModelo(lc, l, { hasta: l.pasos.length - 1, estilo: 'final', s: k, fundidoGuias: 0 });
     // Barrera para el cubo: las líneas, un poco más gruesas, cierran huecos pequeños.
@@ -1379,6 +1405,7 @@ window.PlataformaDibujar.iniciar(() => {
     const bc = bar.getContext('2d', { willReadFrequently: true });
     bc.fillStyle = '#fff'; bc.fillRect(0, 0, C.w, C.h);
     bc.setTransform(k, 0, 0, k, 0, 0);
+    if (trazos && origen.detalle) pintarDetalles(bc, l, Infinity, 9, 1);
     if (trazos) for (const t of trazos) pintarTrazos(bc, [t.pts], '#000', t.g * (l.pasos[t.p]?.tipo === 'sombra' ? 0.42 : 1) + 9);
     else if (l.tipo === 'lamina') { bc.setTransform(1, 0, 0, 1, 0, 0); bc.drawImage(lin, 0, 0); }
     else pintarModelo(bc, l, { hasta: l.pasos.length - 1, estilo: 'final', s: k / 2.2, fundidoGuias: 0 });
@@ -1734,15 +1761,24 @@ window.PlataformaDibujar.iniciar(() => {
       case 'colorear-fin': {
         const l = E.leccion;
         const mio = E.modo !== 'papel' && E.trazos.length;
-        abrirColorear(mio ? { tipo: 'mio', leccion: l, trazos: E.trazos.slice() } : { tipo: 'modelo', leccion: l });
+        abrirColorear(mio ? { tipo: 'mio', leccion: l, trazos: E.trazos.slice(), detalle: E.modo === 'calcar' && l.ligera } : { tipo: 'modelo', leccion: l });
         break;
       }
       case 'comparar': compararLibre(); break;
-      case 'repetir-leccion': { const id = E.leccion.id, m = E.modo; empezarLeccion(id, m, true, E.ayuda); break; }
+      // Sin <form>: YouTube Playables carga el juego en un «sandbox» que bloquea el envío de formularios.
+      case 'intro-empezar': case 'intro-nuevo': {
+        const f = $('.modos-intro'), val = (n) => f.querySelector(`input[name="${n}"]:checked`)?.value || null;
+        const modo = val('modo') || 'calcar', detalle = val('detalle');
+        if (detalle && modo !== 'papel' && detalle !== detallePreferido()) { AJ[prefDetalle()] = detalle; guardarDB(); }
+        empezarLeccion(f.dataset.id, modo, a === 'intro-nuevo', val('ayuda'), detalle);
+        break;
+      }
+      case 'repetir-leccion': { const id = E.leccion.id, m = E.modo; empezarLeccion(id, m, true, E.ayuda, E.leccion.ligera ? 'esencial' : 'completo'); break; }
+      case 'con-detalle': { const id = E.leccion.id, m = E.modo; empezarLeccion(id, m, true, E.ayuda, 'completo'); break; }
       case 'salir-color': mostrarVista('inicio'); renderInicio(); break;
       case 'deshacer-color': { const u = C.deshacer.pop(); if (u) { C.color.getContext('2d').putImageData(u, 0, 0); pintarColor(); sonar('deshacer'); } break; }
       case 'guardar-color': guardarColoreado(); break;
-      case 'colorear-obra': { const o = E.obra, l = porId(o.leccion); abrirColorear({ tipo: 'mio', leccion: l, trazos: descomprimir(o.trazos) }); break; }
+      case 'colorear-obra': { const o = E.obra, l0 = porId(o.leccion), l = o.ligera ? LIG.aligerar(l0) : l0; abrirColorear({ tipo: 'mio', leccion: l, trazos: descomprimir(o.trazos), detalle: o.ligera }); break; }
       case 'descargar-obra': entregar(E.obra.img, `SUCO-${E.obra.leccion}-${E.obra.id}.jpg`); break;
       case 'borrar-obra':
         if (await confirmar(T('confirmar_borrar_obra'))) { await borrarObra(E.obra.id); cerrarDialogo(); abrirCuaderno(); }
@@ -1761,17 +1797,10 @@ window.PlataformaDibujar.iniciar(() => {
       if (t.dataset.pref === 'efectos' && t.checked) sonar('prueba');
     }
     if (t.matches('[data-color-libre]')) { C.col = t.value; $$('#paleta .color').forEach((b) => b.classList.remove('activo')); }
-    if (t.matches('.modos-intro input[name="modo"]')) { $('.nota-papel').hidden = t.value !== 'papel'; const ac = $('.ayuda-calcar'); if (ac) ac.hidden = t.value !== 'calcar'; }
+    if (t.matches('.modos-intro input[name="modo"]')) { $('.nota-papel').hidden = t.value !== 'papel'; const ac = $('.ayuda-calcar'); if (ac) ac.hidden = t.value !== 'calcar'; const dd = $('.detalle-dibujo'); if (dd) dd.hidden = t.value === 'papel'; }
   });
   document.addEventListener('input', (ev) => {
     if (ev.target.id === 'pl-grosor') { AJ.grosorN = +ev.target.value; guardarDB(); actualizarMuestra(); window.JuegosDibujar?.alCambiarLapiz?.(); }
-  });
-  document.addEventListener('submit', (ev) => {
-    const f = ev.target;
-    if (f.dataset.form !== 'intro') return;
-    ev.preventDefault();
-    const fd = new FormData(f), modo = fd.get('modo') || 'calcar';
-    empezarLeccion(f.dataset.id, modo, ev.submitter?.value === 'nuevo', fd.get('ayuda') || null);
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') cerrarPopLapiz();
